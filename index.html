@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow | CLI Task Manager Preview</title>
+  <style>
+    :root {
+      --bg: #f4f7fb; --panel: #ffffff; --text: #172033; --muted: #718096;
+      --primary: #6258e8; --primary-soft: #eeedff; --border: #e7ebf2;
+      --green: #16845b; --green-soft: #e7f7ef; --orange: #b76a12; --orange-soft: #fff3df;
+      --shadow: 0 12px 35px rgba(28, 39, 70, .07);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); }
+    .app { display: grid; grid-template-columns: 245px 1fr; min-height: 100vh; }
+    aside { background: #171a2b; color: #fff; padding: 28px 18px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 800; padding: 0 10px 35px; }
+    .brand-mark { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 12px; background: var(--primary); font-size: 20px; }
+    .nav-label { color: #858ba2; font-size: 10px; letter-spacing: 1.5px; font-weight: 800; padding: 0 12px; margin: 15px 0 10px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: #c6cad8; font-size: 14px; margin: 4px 0; }
+    .nav-item.active { background: #2b2b49; color: #fff; }
+    .nav-item span:first-child { width: 20px; text-align: center; }
+    .side-note { margin: 45px 8px 0; padding: 15px; border: 1px solid #36394f; border-radius: 13px; color: #aeb3c5; font-size: 12px; line-height: 1.6; }
+    main { padding: 34px clamp(18px, 4vw, 54px); max-width: 1500px; width: 100%; margin: auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 30px; }
+    .eyebrow { color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; }
+    h1 { font-size: clamp(25px, 3vw, 34px); margin: 7px 0 5px; letter-spacing: -1px; }
+    .subtitle { color: var(--muted); margin: 0; font-size: 14px; }
+    .date { color: var(--muted); font-size: 13px; background: white; border: 1px solid var(--border); padding: 11px 14px; border-radius: 11px; white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat, .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+    .stat { padding: 19px; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .stat-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 16px; }
+    .stat strong { display: block; font-size: 29px; margin-top: 12px; letter-spacing: -1px; }
+    .stat small { color: var(--muted); font-size: 11px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .85fr); gap: 20px; }
+    .panel { padding: 22px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 19px; }
+    h2 { font-size: 17px; margin: 0; }
+    .panel-sub { color: var(--muted); font-size: 12px; margin-top: 5px; }
+    button, input, select { font: inherit; }
+    .btn { border: 0; background: var(--primary); color: white; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 750; }
+    .btn:hover { filter: brightness(.96); }
+    .btn.secondary { color: var(--primary); background: var(--primary-soft); }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 14px; }
+    .search { flex: 1; min-width: 0; }
+    input, select { border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; outline: none; background: #fff; color: var(--text); width: 100%; font-size: 12px; }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px #6258e81a; }
+    .task-list { display: grid; gap: 10px; }
+    .task { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; align-items: center; }
+    .task-title { font-weight: 750; font-size: 13px; margin-bottom: 5px; }
+    .task-desc { color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .task-meta { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 9px; }
+    .tag { padding: 4px 8px; border-radius: 20px; font-size: 10px; font-weight: 750; background: #f0f2f7; color: #667085; }
+    .tag.done { background: var(--green-soft); color: var(--green); }
+    .tag.pending { background: var(--orange-soft); color: var(--orange); }
+    .task-actions { display: flex; gap: 6px; }
+    .icon-btn { border: 1px solid var(--border); background: #fff; color: #687386; border-radius: 8px; padding: 7px 9px; cursor: pointer; font-size: 11px; }
+    .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .empty { text-align: center; color: var(--muted); padding: 35px 10px; font-size: 13px; }
+    .progress-wrap { margin: 8px 0 22px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 9px; }
+    .progress-label span:last-child { color: var(--primary); font-weight: 800; }
+    .track { height: 9px; background: #eff0f6; border-radius: 20px; overflow: hidden; }
+    .bar { height: 100%; width: 0; background: linear-gradient(90deg, #6258e8, #8d83ff); border-radius: inherit; transition: width .25s; }
+    .category-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+    .category-row:last-child { border: 0; }
+    .cat-name { display: flex; align-items: center; gap: 9px; color: #485267; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    .category-row strong { font-size: 12px; }
+    .tip { background: #f7f6ff; border: 1px solid #e9e7ff; border-radius: 12px; padding: 14px; margin-top: 20px; color: #59548e; font-size: 11px; line-height: 1.6; }
+    .modal { display: none; position: fixed; inset: 0; background: #11182788; z-index: 5; align-items: center; justify-content: center; padding: 18px; }
+    .modal.show { display: flex; }
+    .modal-card { background: white; width: min(430px, 100%); padding: 23px; border-radius: 17px; box-shadow: 0 20px 60px #0003; }
+    .modal-card h2 { margin-bottom: 18px; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 11px; font-weight: 750; margin-bottom: 6px; color: #596276; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } aside { display: none; } .stats { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 650px) { main { padding: 22px 14px; } .content-grid { grid-template-columns: 1fr; } .topbar { align-items: flex-start; flex-direction: column; } .toolbar { flex-direction: column; } .task { grid-template-columns: 1fr; } .task-actions { justify-content: flex-end; } .panel { padding: 17px; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand"><div class="brand-mark">✓</div> TaskFlow</div>
+      <div class="nav-label">WORKSPACE</div>
+      <div class="nav-item active"><span>▦</span> Dashboard</div>
+      <div class="nav-item"><span>☷</span> All Tasks</div>
+      <div class="nav-item"><span>◷</span> Pending</div>
+      <div class="nav-item"><span>✓</span> Completed</div>
+      <div class="nav-label">CATEGORIES</div>
+      <div class="nav-item"><span>📚</span> Study</div>
+      <div class="nav-item"><span>💼</span> Work</div>
+      <div class="nav-item"><span>👤</span> Personal</div>
+      <div class="nav-item"><span>❤</span> Health</div>
+      <div class="side-note"><strong>Project Preview</strong><br>This dashboard is a visual representation of the Python CLI Task Manager assignment.</div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">YOUR PRODUCTIVITY SPACE</div>
+          <h1>Task Dashboard</h1>
+          <p class="subtitle">Organize your day, track progress, and get things done.</p>
+        </div>
+        <div class="date" id="today"></div>
+      </header>
+
+      <section class="stats">
+        <div class="stat"><div class="stat-top">Total Tasks <span class="stat-icon">▤</span></div><strong id="totalCount">4</strong><small>Tasks in your workspace</small></div>
+        <div class="stat"><div class="stat-top">Completed <span class="stat-icon">✓</span></div><strong id="completedCount">2</strong><small>Successfully finished</small></div>
+        <div class="stat"><div class="stat-top">Pending <span class="stat-icon">◷</span></div><strong id="pendingCount">2</strong><small>Waiting to be completed</small></div>
+        <div class="stat"><div class="stat-top">Completion <span class="stat-icon">↗</span></div><strong id="completionCount">50%</strong><small>Overall task progress</small></div>
+      </section>
+
+      <section class="content-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>My Tasks</h2><div class="panel-sub">Manage your daily activities</div></div>
+            <button class="btn" id="openModal">＋ Add Task</button>
+          </div>
+          <div class="toolbar">
+            <input class="search" id="searchInput" type="search" placeholder="Search tasks by title...">
+            <select id="filterSelect" aria-label="Filter tasks">
+              <option value="All">All Categories</option><option>Study</option><option>Work</option><option>Personal</option><option>Health</option>
+            </select>
+          </div>
+          <div class="task-list" id="taskList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h2>Progress Overview</h2><div class="panel-sub">Your productivity at a glance</div></div></div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Task completion</span><span id="progressText">50%</span></div>
+            <div class="track"><div class="bar" id="progressBar"></div></div>
+          </div>
+          <h2 style="font-size:14px; margin: 25px 0 4px;">Tasks by Category</h2>
+          <div id="categoryCounts"></div>
+          <div class="tip"><strong>Quick tip</strong><br>Break large goals into smaller tasks. Complete one task at a time to keep your progress moving.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h2 id="modalTitle">Add a New Task</h2>
+      <form id="taskForm">
+        <div class="field"><label for="taskTitle">Task title</label><input id="taskTitle" required maxlength="70" placeholder="e.g. Complete Python assignment"></div>
+        <div class="field"><label for="taskDescription">Description</label><input id="taskDescription" required maxlength="150" placeholder="What do you need to do?"></div>
+        <div class="field"><label for="taskCategory">Category</label><select id="taskCategory"><option>Study</option><option>Work</option><option>Personal</option><option>Health</option></select></div>
+        <div class="modal-actions"><button type="button" class="btn secondary" id="cancelModal">Cancel</button><button type="submit" class="btn">Save Task</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let tasks = [
+      { id: 1, title: "Complete Python assignment", description: "Finish functions and list practice.", category: "Study", status: "Completed" },
+      { id: 2, title: "Prepare project documentation", description: "Write the README and test cases.", category: "Work", status: "Pending" },
+      { id: 3, title: "Go for a morning walk", description: "Take a 30-minute walk outside.", category: "Health", status: "Completed" },
+      { id: 4, title: "Organize study desk", description: "Arrange books and clean the workspace.", category: "Personal", status: "Pending" }
+    ];
+    let nextId = 5;
+    const categories = ["Study", "Work", "Personal", "Health"];
+    const $ = id => document.getElementById(id);
+
+    $("today").textContent = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(new Date());
+
+    function render() {
+      const completed = tasks.filter(t => t.status === "Completed").length;
+      const pending = tasks.length - completed;
+      const percent = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+      $("totalCount").textContent = tasks.length;
+      $("completedCount").textContent = completed;
+      $("pendingCount").textContent = pending;
+      $("completionCount").textContent = percent + "%";
+      $("progressText").textContent = percent + "%";
+      $("progressBar").style.width = percent + "%";
+
+      const search = $("searchInput").value.trim().toLowerCase();
+      const category = $("filterSelect").value;
+      const visible = tasks.filter(t => t.title.toLowerCase().includes(search) && (category === "All" || t.category === category));
+      $("taskList").innerHTML = visible.length ? visible.map(t => `
+        <article class="task">
+          <div>
+            <div class="task-title">${escapeHtml(t.title)}</div>
+            <div class="task-desc">${escapeHtml(t.description)}</div>
+            <div class="task-meta"><span class="tag">${t.category}</span><span class="tag ${t.status === "Completed" ? "done" : "pending"}">${t.status}</span><span class="tag">#${t.id}</span></div>
+          </div>
+          <div class="task-actions">
+            <button class="icon-btn" onclick="toggleStatus(${t.id})">${t.status === "Completed" ? "Undo" : "Complete"}</button>
+            <button class="icon-btn" onclick="deleteTask(${t.id})" aria-label="Delete ${escapeHtml(t.title)}">Delete</button>
+          </div>
+        </article>`).join("") : `<div class="empty">No tasks found. Add a task or change your filters.</div>`;
+
+      $("categoryCounts").innerHTML = categories.map((c, i) => {
+        const count = tasks.filter(t => t.category === c).length;
+        const dots = ["#6258e8", "#e59a36", "#28a77a", "#e16d88"];
+        return `<div class="category-row"><span class="cat-name"><i class="dot" style="background:${dots[i]}"></i>${c}</span><strong>${count}</strong></div>`;
+      }).join("");
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+    function toggleStatus(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) task.status = task.status === "Pending" ? "Completed" : "Pending";
+      render();
+    }
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      render();
+    }
+    function openModal() { $("taskModal").classList.add("show"); $("taskTitle").focus(); }
+    function closeModal() { $("taskModal").classList.remove("show"); $("taskForm").reset(); }
+    $("openModal").addEventListener("click", openModal);
+    $("cancelModal").addEventListener("click", closeModal);
+    $("taskModal").addEventListener("click", e => { if (e.target === $("taskModal")) closeModal(); });
+    $("taskForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const title = $("taskTitle").value.trim();
+      const description = $("taskDescription").value.trim();
+      if (!title || !description) return;
+      tasks.push({ id: nextId++, title, description, category: $("taskCategory").value, status: "Pending" });
+      closeModal();
+      render();
+    });
+    $("searchInput").addEventListener("input", render);
+    $("filterSelect").addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>
