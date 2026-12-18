@@ -196,8 +196,8 @@ Test results below are recorded from automated runs of the two programs using sc
 
 ## Author Details
 
-- **GitHub Username:** `YOUR_GITHUB_USERNAME`
-- **GitHub Repository URL:** `https://github.com/YOUR_GITHUB_USERNAME/python-cli-task-manager`
-- **Email Address:** `YOUR_EMAIL_ADDRESS`
+- **GitHub Username:** faisalmukhtar6974-art
+- **GitHub Repository URL:** 
+- **Email Address:** faisalmukhtar6974@gmail.com
 
 > Replace the author placeholders with your own GitHub username and email before publishing.
